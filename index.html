@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>五一丨宜兴自驾游</title>
+    <title>五一度假丨宜兴自驾</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -236,8 +236,8 @@
             <!-- Tips 内容 -->
             <div id="content-tips" class="space-y-4 hidden font-sans">
                 <!-- Weather -->
-                <div class="bg-[#f4ebe1] border-l-4 border-[#b58c6a] p-4 rounded-r-xl shadow-sm relative group transition-all">
-                    <button onclick="this.parentElement.remove()" class="absolute top-3 right-3 text-[#d6c3b6] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="删除此条目">
+                <div id="default-tip-weather" class="bg-[#f4ebe1] border-l-4 border-[#b58c6a] p-4 rounded-r-xl shadow-sm relative group transition-all">
+                    <button onclick="deleteDefaultTip('weather', this)" class="absolute top-2 right-2 p-2 text-[#d6c3b6] hover:text-red-500 transition-colors z-10" title="删除此条目">
                         <i class="fa-solid fa-trash"></i>
                     </button>
                     <div class="flex items-center mb-2 pr-6">
@@ -248,8 +248,8 @@
                 </div>
 
                 <!-- Items -->
-                <div class="bg-[#f7ecec] border-l-4 border-[#b56a6a] p-4 rounded-r-xl shadow-sm relative group transition-all">
-                    <button onclick="this.parentElement.remove()" class="absolute top-3 right-3 text-[#d6c3b6] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="删除此条目">
+                <div id="default-tip-items" class="bg-[#f7ecec] border-l-4 border-[#b56a6a] p-4 rounded-r-xl shadow-sm relative group transition-all">
+                    <button onclick="deleteDefaultTip('items', this)" class="absolute top-2 right-2 p-2 text-[#d6c3b6] hover:text-red-500 transition-colors z-10" title="删除此条目">
                         <i class="fa-solid fa-trash"></i>
                     </button>
                     <div class="flex items-center mb-2 pr-6">
@@ -264,8 +264,8 @@
                 </div>
 
                 <!-- Tickets -->
-                <div class="bg-[#f4efe1] border-l-4 border-[#b5a26a] p-4 rounded-r-xl shadow-sm relative group transition-all">
-                    <button onclick="this.parentElement.remove()" class="absolute top-3 right-3 text-[#d6c3b6] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="删除此条目">
+                <div id="default-tip-tickets" class="bg-[#f4efe1] border-l-4 border-[#b5a26a] p-4 rounded-r-xl shadow-sm relative group transition-all">
+                    <button onclick="deleteDefaultTip('tickets', this)" class="absolute top-2 right-2 p-2 text-[#d6c3b6] hover:text-red-500 transition-colors z-10" title="删除此条目">
                         <i class="fa-solid fa-trash"></i>
                     </button>
                     <div class="flex items-center mb-2 pr-6">
@@ -331,9 +331,84 @@
         </div>
     </div>
 
-    <script>
-        // --- Tab 切换逻辑 ---
-        function switchTab(tabId) {
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. 初始化云端数据库
+        // ==========================================
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        let currentUser = null;
+        let uploadedImages = []; // 暂存图片Base64数据
+
+        // ==========================================
+        // 2. 身份认证与数据监听
+        // ==========================================
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (e) { console.error("认证失败:", e); }
+        };
+        initAuth();
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user) {
+                setupFirestoreListeners();
+            }
+        });
+
+        function setupFirestoreListeners() {
+            if (!currentUser) return;
+
+            // 监听：云端多人新增的自定义备忘
+            const tipsRef = collection(db, 'artifacts', appId, 'public', 'data', 'customTips');
+            onSnapshot(tipsRef, (snapshot) => {
+                const container = document.getElementById('dynamic-tips-container');
+                container.innerHTML = '';
+                const tips = [];
+                snapshot.forEach(doc => tips.push({ id: doc.id, ...doc.data() }));
+                
+                // 按时间线排序展示
+                tips.sort((a, b) => a.timestamp - b.timestamp);
+                tips.forEach(tip => renderCustomTip(tip));
+            }, (error) => console.error("读取云端数据失败:", error));
+
+            // 监听：云端被删除的默认备忘条目
+            const deletedDefaultsRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'deletedDefaults');
+            onSnapshot(deletedDefaultsRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const deletedKeys = docSnap.data().keys || [];
+                    ['weather', 'items', 'tickets'].forEach(key => {
+                        const el = document.getElementById('default-tip-' + key);
+                        if (el) {
+                            el.style.display = deletedKeys.includes(key) ? 'none' : 'block';
+                        }
+                    });
+                } else {
+                    ['weather', 'items', 'tickets'].forEach(key => {
+                        const el = document.getElementById('default-tip-' + key);
+                        if (el) el.style.display = 'block';
+                    });
+                }
+            }, (error) => console.error("读取云端配置失败:", error));
+        }
+
+        // ==========================================
+        // 3. UI 交互逻辑绑定至全局
+        // ==========================================
+        window.switchTab = function(tabId) {
             ['day1', 'day2', 'tips'].forEach(id => {
                 document.getElementById('content-' + id).classList.add('hidden');
                 const btn = document.getElementById('tab-' + id);
@@ -351,48 +426,58 @@
                 activeBtn.classList.replace('flex-1', 'flex-none');
                 activeBtn.classList.add('px-4');
             }
-        }
+        };
 
-        // --- 新增行囊逻辑 ---
-        let uploadedImages = []; // 暂存图片Base64数据
-
-        function openTipModal() {
+        window.openTipModal = function() {
             document.getElementById('add-tip-modal').classList.remove('hidden');
-        }
+        };
 
-        function closeTipModal() {
+        window.closeTipModal = function() {
             document.getElementById('add-tip-modal').classList.add('hidden');
-            // 清空表单
             document.getElementById('new-tip-title').value = '';
             document.getElementById('new-tip-content').value = '';
             document.getElementById('new-tip-images').value = '';
             uploadedImages = [];
             updateImagePreviews();
-        }
+        };
 
-        // 处理图片上传与预览
+        // ==========================================
+        // 4. 图片压缩与渲染逻辑
+        // ==========================================
         document.getElementById('new-tip-images').addEventListener('change', function(e) {
             const files = Array.from(e.target.files);
             const remainingSlots = 5 - uploadedImages.length;
-            
             if (remainingSlots <= 0) {
                 alert("最多只能上传5张图片凭证。");
                 return;
             }
-
             const filesToProcess = files.slice(0, remainingSlots);
             
             filesToProcess.forEach(file => {
                 const reader = new FileReader();
                 reader.onload = function(event) {
-                    uploadedImages.push(event.target.result);
-                    updateImagePreviews();
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        const MAX_WIDTH = 800; // 控制云端体积
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
+                        uploadedImages.push(compressedBase64);
+                        updateImagePreviews();
+                    };
+                    img.src = event.target.result;
                 }
-                // 将图片转为 Base64 编码，方便纯前端无服务器展示
                 reader.readAsDataURL(file);
             });
-            
-            // 重置input，允许重复选择相同的文件
             e.target.value = ''; 
         });
 
@@ -415,12 +500,46 @@
             });
         }
 
-        function removeImage(index) {
+        window.removeImage = function(index) {
             uploadedImages.splice(index, 1);
             updateImagePreviews();
+        };
+
+        function renderCustomTip(tip) {
+            const container = document.getElementById('dynamic-tips-container');
+            let imagesHtml = '';
+            if (tip.images && tip.images.length > 0) {
+                imagesHtml = '<div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-[#e2d5c8]/50">';
+                tip.images.forEach(src => {
+                    imagesHtml += `<div class="w-[72px] h-[72px] rounded-lg border border-[#e2d5c8] overflow-hidden shadow-sm cursor-pointer hover:opacity-80 transition-opacity" onclick="window.open('${src}', '_blank')">
+                                    <img src="${src}" class="w-full h-full object-cover">
+                                   </div>`;
+                });
+                imagesHtml += '</div>';
+            }
+
+            const tipEl = document.createElement('div');
+            tipEl.id = tip.id;
+            tipEl.className = 'bg-[#fbf9f6] border-l-4 border-[#8c4a32] p-4 rounded-r-xl shadow-sm relative group transition-all';
+            tipEl.innerHTML = `
+                <button onclick="deleteCustomTip('${tip.id}')" class="absolute top-2 right-2 p-2 text-[#d6c3b6] hover:text-red-500 transition-colors z-10" title="删除此条目">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+                <div class="flex items-center mb-2 pr-6">
+                    <i class="fa-solid fa-bookmark text-[#8c4a32] text-xl mr-2"></i>
+                    <h3 class="font-bold text-lg text-[#5c3a21] font-serif">${tip.title}</h3>
+                </div>
+                ${tip.content ? `<p class="text-sm text-[#7a6f66] leading-relaxed whitespace-pre-wrap">${tip.content}</p>` : ''}
+                ${imagesHtml}
+            `;
+            container.appendChild(tipEl);
         }
 
-        function saveNewTip() {
+        // ==========================================
+        // 5. 云端数据增删操作
+        // ==========================================
+        window.saveNewTip = async function() {
+            if (!currentUser) return;
             const title = document.getElementById('new-tip-title').value.trim();
             const content = document.getElementById('new-tip-content').value.trim();
             
@@ -430,80 +549,117 @@
                 return;
             }
 
-            const container = document.getElementById('dynamic-tips-container');
-            
-            // 构建图片展示区HTML
-            let imagesHtml = '';
-            if (uploadedImages.length > 0) {
-                imagesHtml = '<div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-[#e2d5c8]/50">';
-                uploadedImages.forEach(src => {
-                    imagesHtml += `<div class="w-[72px] h-[72px] rounded-lg border border-[#e2d5c8] overflow-hidden shadow-sm cursor-pointer hover:opacity-80 transition-opacity" onclick="window.open('${src}', '_blank')">
-                                    <img src="${src}" class="w-full h-full object-cover">
-                                   </div>`;
-                });
-                imagesHtml += '</div>';
-            }
+            const tipId = 'tip_' + Date.now().toString();
+            const tipData = {
+                title: title,
+                content: content,
+                images: uploadedImages,
+                timestamp: Date.now()
+            };
 
-            // 创建新的行囊DOM节点
-            const tipEl = document.createElement('div');
-            tipEl.className = 'bg-[#fbf9f6] border-l-4 border-[#8c4a32] p-4 rounded-r-xl shadow-sm relative group transition-all';
-            tipEl.innerHTML = `
-                <button onclick="this.parentElement.remove()" class="absolute top-3 right-3 text-[#d6c3b6] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="删除此条目">
-                    <i class="fa-solid fa-trash"></i>
-                </button>
-                <div class="flex items-center mb-2 pr-6">
-                    <i class="fa-solid fa-bookmark text-[#8c4a32] text-xl mr-2"></i>
-                    <h3 class="font-bold text-lg text-[#5c3a21] font-serif">${title}</h3>
-                </div>
-                ${content ? `<p class="text-sm text-[#7a6f66] leading-relaxed whitespace-pre-wrap">${content}</p>` : ''}
-                ${imagesHtml}
-            `;
-            
-            // 添加到页面
-            container.appendChild(tipEl);
-            
-            // 关闭并清空模态框
-            closeTipModal();
-        }
-
-        // --- 复制到剪贴板逻辑 ---
-        function copyToClipboard(text, el) {
-            // 创建一个隐藏的文本域来进行复制操作（确保在各类移动端浏览器兼容）
-            const textArea = document.createElement("textarea");
-            textArea.value = text;
-            textArea.style.top = "0";
-            textArea.style.left = "0";
-            textArea.style.position = "fixed";
-            textArea.style.opacity = "0";
-            document.body.appendChild(textArea);
-            textArea.focus();
-            textArea.select();
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'customTips', tipId);
+            const btn = document.querySelector('#add-tip-modal button:last-child');
+            const originalText = btn.innerText;
+            btn.innerText = '正在上传云端...';
+            btn.disabled = true;
 
             try {
-                const successful = document.execCommand('copy');
-                if (successful) {
-                    // 保存原有的HTML和样式类
-                    const originalHTML = el.innerHTML;
-                    
-                    // 更改状态为已复制
-                    el.innerHTML = `已复制：${text} <i class="fa-solid fa-check ml-1"></i>`;
-                    el.style.backgroundColor = '#dcfce7'; // Tailwind green-100
-                    el.style.color = '#15803d'; // Tailwind green-700
-                    
-                    // 2秒后恢复原状
-                    setTimeout(() => {
-                        el.innerHTML = originalHTML;
-                        el.style.backgroundColor = '';
-                        el.style.color = '';
-                    }, 2000);
+                await setDoc(docRef, tipData);
+                closeTipModal();
+            } catch (e) {
+                console.error("云端存储失败:", e);
+                alert("上传失败（可能是包含的图片体积过大），请尝试减少图片数量。");
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        };
+
+        window.deleteCustomTip = async function(tipId) {
+            if (!currentUser) return;
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'customTips', tipId);
+            try {
+                await deleteDoc(docRef);
+                // 实时监听器会自动将它从所有人的屏幕上移除
+            } catch (e) { console.error("删除失败:", e); }
+        };
+
+        window.deleteDefaultTip = async function(tipKey, btnEl) {
+            if (!currentUser) return;
+            // 乐观 UI 提前隐藏，体验更流畅
+            btnEl.parentElement.style.display = 'none';
+
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'deletedDefaults');
+            try {
+                const docSnap = await getDoc(ref);
+                let keys = [];
+                if (docSnap.exists()) {
+                    keys = docSnap.data().keys || [];
                 }
-            } catch (err) {
-                console.error('复制失败', err);
-                alert('复制失败，请手动长按复制。');
+                if (!keys.includes(tipKey)) {
+                    keys.push(tipKey);
+                    await setDoc(ref, { keys: keys });
+                }
+            } catch (e) {
+                console.error("更新云端记录失败:", e);
+                btnEl.parentElement.style.display = 'block'; // 失败则恢复显示
+            }
+        };
+
+        // ==========================================
+        // 6. 复制导航位置功能
+        // ==========================================
+        window.copyToClipboard = function(text, el) {
+            const originalHTML = el.innerHTML;
+            const showSuccess = () => {
+                el.innerHTML = `已复制：${text} <i class="fa-solid fa-check ml-1"></i>`;
+                el.style.backgroundColor = '#dcfce7'; 
+                el.style.color = '#15803d'; 
+                setTimeout(() => {
+                    el.innerHTML = originalHTML;
+                    el.style.backgroundColor = '';
+                    el.style.color = '';
+                }, 2000);
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(showSuccess).catch(() => fallbackCopy());
+            } else {
+                fallbackCopy();
             }
 
-            document.body.removeChild(textArea);
-        }
+            function fallbackCopy() {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";
+                textArea.style.top = "0";
+                textArea.style.left = "0";
+                textArea.style.opacity = "0";
+                document.body.appendChild(textArea);
+
+                if (navigator.userAgent.match(/ipad|iphone/i)) {
+                    textArea.contentEditable = 'true';
+                    textArea.readOnly = false;
+                    const range = document.createRange();
+                    range.selectNodeContents(textArea);
+                    const selection = window.getSelection();
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                    textArea.setSelectionRange(0, 999999);
+                } else {
+                    textArea.focus();
+                    textArea.select();
+                }
+
+                try {
+                    if (document.execCommand('copy')) showSuccess();
+                    else alert('复制失败，请手动长按地名复制。');
+                } catch (err) {
+                    alert('复制失败，请手动长按地名复制。');
+                }
+                document.body.removeChild(textArea);
+            }
+        };
     </script>
 </body>
 </html>
