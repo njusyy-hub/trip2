@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五一丨宜兴自驾游</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 自定义滚动条隐藏 */
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+        /* 新中式字体设置：优先使用宋体/明体，凸显禅意 */
+        body {
+            font-family: "Noto Serif SC", STZhongsong, "Microsoft YaHei", serif;
+            background-color: #f5f0ea; /* 宣纸米白背景 */
+        }
+        /* 时间轴连接线：暖石色 */
+        .timeline-line::before {
+            content: '';
+            position: absolute;
+            top: 24px;
+            bottom: -24px;
+            left: 23px;
+            width: 2px;
+            background-color: #e2d5c8; 
+            z-index: 0;
+        }
+        .timeline-item:last-child .timeline-line::before {
+            display: none;
+        }
+        /* 卡片宣纸质感 */
+        .paper-card {
+            background-color: #fbf9f6;
+        }
+        /* 紫砂主色调 */
+        .zisha-bg {
+            background: linear-gradient(135deg, #8c4a32 0%, #5c3a21 100%);
+        }
+        .zisha-text { color: #8c4a32; }
+    </style>
+</head>
+<body class="text-[#4a3f35] antialiased min-h-screen pb-10">
+
+    <!-- 手机外壳容器 -->
+    <div class="max-w-md mx-auto bg-[#fdfbf8] min-h-screen shadow-2xl relative overflow-hidden flex flex-col">
+        
+        <!-- 头部 Banner (紫砂渐变) -->
+        <div class="zisha-bg text-white p-7 rounded-b-3xl shadow-lg relative z-10 flex-shrink-0 border-b-4 border-[#7a402a]">
+            <h1 class="text-2xl font-bold mb-2 tracking-widest"><i class="fa-solid fa-mug-hot mr-3 opacity-90"></i>宜兴·春日雅集</h1>
+            <div class="flex flex-col space-y-2 text-sm text-[#e8d5c8] mt-5 font-sans">
+                <div class="flex items-center"><i class="fa-regular fa-calendar w-6"></i> 2026年5月2日 - 5月3日</div>
+                <div class="flex items-center"><i class="fa-solid fa-user-group w-6"></i> 4人同行 (沪 / 通)</div>
+                <div class="flex items-center"><i class="fa-solid fa-hotel w-6"></i> 竹海国际会议中心</div>
+            </div>
+            <!-- 装饰性印章效果 -->
+            <div class="absolute right-6 top-6 w-12 h-12 border-2 border-red-800/40 text-red-800/40 rounded flex items-center justify-center font-bold text-lg rotate-12 select-none">
+                宜兴<br>漫游
+            </div>
+        </div>
+
+        <!-- 导航 Tabs -->
+        <div class="flex px-4 mt-6 space-x-2 sticky top-0 bg-[#fdfbf8]/95 backdrop-blur-md z-20 py-3 border-b border-[#e8d5c8] flex-shrink-0 font-sans">
+            <button onclick="switchTab('day1')" id="tab-day1" class="flex-1 py-2 text-xs sm:text-sm text-center rounded-full font-bold transition-all bg-[#8c4a32] text-white shadow-md tracking-wider">
+                5月2日 · 首日
+            </button>
+            <button onclick="switchTab('day2')" id="tab-day2" class="flex-1 py-2 text-xs sm:text-sm text-center rounded-full font-bold transition-all bg-[#e7e5e4] text-[#78716c] hover:bg-[#d6d3d1] tracking-wider">
+                5月3日 · 次日
+            </button>
+            <button onclick="switchTab('tips')" id="tab-tips" class="flex-none px-4 py-2 text-xs sm:text-sm text-center rounded-full font-bold transition-all bg-[#e7e5e4] text-[#78716c] hover:bg-[#d6d3d1] tracking-wider">
+                备忘
+            </button>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="p-5 flex-1 overflow-y-auto">
+
+            <!-- Day 1 内容 -->
+            <div id="content-day1" class="space-y-6 block">
+                <!-- Timeline Item -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#f4ece4] border-4 border-[#fdfbf8] shadow-sm flex items-center justify-center text-[#8c4a32] flex-shrink-0">
+                        <i class="fa-solid fa-car"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-6 w-full">
+                        <div class="text-sm font-bold text-[#8c4a32] mb-1 font-sans">06:00 - 09:00</div>
+                        <div class="paper-card p-4 rounded-xl shadow-sm border border-[#e8d5c8]">
+                            <h3 class="font-bold text-lg mb-1 text-[#5c3a21]">🚗 错峰启程</h3>
+                            <p class="text-sm text-[#7a6f66] leading-relaxed">沪通两地同时驱车，避开喧嚣。<br><span onclick="copyToClipboard('中国宜兴陶瓷博物馆', this)" class="text-xs font-sans font-semibold text-[#8c4a32] mt-2 inline-block bg-[#f4ece4] px-2 py-1 rounded cursor-pointer hover:bg-[#ebd5c8] transition-all active:scale-95" title="点击复制">导航：中国宜兴陶瓷博物馆 <i class="fa-regular fa-copy ml-1"></i></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Item -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#ebd5c8] border-4 border-[#fdfbf8] shadow-sm flex items-center justify-center text-[#a65d40] flex-shrink-0">
+                        <i class="fa-solid fa-vases"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-6 w-full">
+                        <div class="text-sm font-bold text-[#a65d40] mb-1 font-sans">09:00 - 11:30</div>
+                        <div class="paper-card p-4 rounded-xl shadow-sm border border-[#e8d5c8]">
+                            <h3 class="font-bold text-lg mb-1 text-[#5c3a21]">🏺 鉴赏泥绘之美</h3>
+                            <p class="text-sm text-[#7a6f66] leading-relaxed">于陶瓷博物馆汇合。观历代紫砂珍品，品味器物承载的岁月与美学。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Item -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#f5e6d3] border-4 border-[#fdfbf8] shadow-sm flex items-center justify-center text-[#c27c3e] flex-shrink-0">
+                        <i class="fa-solid fa-utensils"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-6 w-full">
+                        <div class="text-sm font-bold text-[#b56e2f] mb-1 font-sans">11:30 - 13:00</div>
+                        <div class="paper-card p-4 rounded-xl shadow-sm border border-[#e8d5c8]">
+                            <h3 class="font-bold text-lg mb-1 text-[#5c3a21]">🍲 丁蜀寻味</h3>
+                            <p class="text-sm text-[#7a6f66] leading-relaxed">品尝宜兴地道风物：雁来蕈豆腐、咸肉煨春笋、乌米饭。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Item -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#e8e4e1] border-4 border-[#fdfbf8] shadow-sm flex items-center justify-center text-[#6e6660] flex-shrink-0">
+                        <i class="fa-solid fa-bed"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-6 w-full">
+                        <div class="text-sm font-bold text-[#6e6660] mb-1 font-sans">13:30 - 14:00</div>
+                        <div class="paper-card p-4 rounded-xl shadow-sm border border-[#e8d5c8]">
+                            <h3 class="font-bold text-lg mb-1 text-[#5c3a21]">🏨 隐居竹海</h3>
+                            <p class="text-sm text-[#7a6f66] leading-relaxed">抵达竹海国际会议中心，办理入住，放下行囊。<br><span onclick="copyToClipboard('宜兴竹海国际会议中心', this)" class="text-xs font-sans font-semibold text-[#6e6660] mt-2 inline-block bg-[#e8e4e1] px-2 py-1 rounded cursor-pointer hover:bg-[#d6d3d1] transition-all active:scale-95" title="点击复制">导航：宜兴竹海国际会议中心 <i class="fa-regular fa-copy ml-1"></i></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Item (Highlight) -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#8c4a32] border-4 border-[#fdfbf8] shadow-md flex items-center justify-center text-white flex-shrink-0 shadow-[#8c4a32]/30">
+                        <i class="fa-solid fa-person-swimming"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-6 w-full">
+                        <div class="text-sm font-bold text-[#8c4a32] mb-1 font-sans">14:00 - 17:30 <span class="bg-[#ebd5c8] text-[#8c4a32] text-xs px-2 py-0.5 rounded ml-2 font-normal">私享时刻</span></div>
+                        <div class="bg-[#fcf7f3] p-4 rounded-xl shadow-sm border border-[#ebd5c8]">
+                            <h3 class="font-bold text-lg text-[#5c3a21] mb-1">♨️ 汤池沐足</h3>
+                            <p class="text-sm text-[#8c4a32] leading-relaxed">换上泳衣，跃入泳池或浸于温泉。洗去仆仆风尘，尽享深山中的松弛感。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Item -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#e3e8eb] border-4 border-[#fdfbf8] shadow-sm flex items-center justify-center text-[#55697d] flex-shrink-0">
+                        <i class="fa-solid fa-moon"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-2 w-full">
+                        <div class="text-sm font-bold text-[#55697d] mb-1 font-sans">17:30 - 21:00</div>
+                        <div class="paper-card p-4 rounded-xl shadow-sm border border-[#e8d5c8]">
+                            <h3 class="font-bold text-lg mb-1 text-[#5c3a21]">🏮 窑湖夜阑</h3>
+                            <p class="text-sm text-[#7a6f66] leading-relaxed">驱车片刻至窑湖小镇。暮色四合时华灯初上，于新中式楼阁间用膳、赏水秀。<br><span onclick="copyToClipboard('窑湖小镇', this)" class="text-xs font-sans font-semibold text-[#55697d] mt-2 inline-block bg-[#e3e8eb] px-2 py-1 rounded cursor-pointer hover:bg-[#d1d9e0] transition-all active:scale-95" title="点击复制">导航：窑湖小镇 <i class="fa-regular fa-copy ml-1"></i></span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Day 2 内容 -->
+            <div id="content-day2" class="space-y-6 hidden">
+                <!-- Timeline Item (Highlight - Sage Green for Bamboo) -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#6a7b66] border-4 border-[#fdfbf8] shadow-md flex items-center justify-center text-white flex-shrink-0 shadow-[#6a7b66]/30">
+                        <i class="fa-brands fa-pagelines"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-6 w-full">
+                        <div class="text-sm font-bold text-[#6a7b66] mb-1 font-sans">08:00 - 11:30 <span class="bg-[#e4ebd8] text-[#556b4f] text-xs px-2 py-0.5 rounded ml-2 font-normal">寻幽探胜</span></div>
+                        <div class="bg-[#f4f7f1] p-4 rounded-xl shadow-sm border border-[#dce6d3]">
+                            <h3 class="font-bold text-lg text-[#3e5238] mb-1">🎍 晨入竹海</h3>
+                            <p class="text-sm text-[#556b4f] leading-relaxed">近水楼台，<b>务必8时趁早入园</b>。漫步苍翠竹林吐故纳新，登顶揽胜后乘索道翩然下山。<br><span onclick="copyToClipboard('宜兴竹海风景区', this)" class="text-xs font-sans font-semibold text-[#556b4f] mt-2 inline-block bg-[#dce6d3] px-2 py-1 rounded cursor-pointer hover:bg-[#cddcbf] transition-all active:scale-95" title="点击复制">导航：宜兴竹海风景区 <i class="fa-regular fa-copy ml-1"></i></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Item -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#f4ece4] border-4 border-[#fdfbf8] shadow-sm flex items-center justify-center text-[#8c4a32] flex-shrink-0">
+                        <i class="fa-solid fa-bowl-food"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-6 w-full">
+                        <div class="text-sm font-bold text-[#8c4a32] mb-1 font-sans">12:00 - 13:30</div>
+                        <div class="paper-card p-4 rounded-xl shadow-sm border border-[#e8d5c8]">
+                            <h3 class="font-bold text-lg mb-1 text-[#5c3a21]">🥘 山野农家</h3>
+                            <p class="text-sm text-[#7a6f66] leading-relaxed">竹海门外寻一处口碑农居，文火慢炖一锅走地鸡汤，以慰劳顿。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Item -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#dbe6df] border-4 border-[#fdfbf8] shadow-sm flex items-center justify-center text-[#5c8a6f] flex-shrink-0">
+                        <i class="fa-solid fa-bicycle"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-6 w-full">
+                        <div class="text-sm font-bold text-[#5c8a6f] mb-1 font-sans">14:00 - 16:00</div>
+                        <div class="paper-card p-4 rounded-xl shadow-sm border border-[#e8d5c8]">
+                            <h3 class="font-bold text-lg mb-1 text-[#5c3a21]">🚲 茶园御风</h3>
+                            <p class="text-sm text-[#7a6f66] leading-relaxed">驱车至龙池山。租四人单车，穿梭于茶田与竹林编织的绿意中，叙旧闲谈。<br><span onclick="copyToClipboard('龙池山自行车公园', this)" class="text-xs font-sans font-semibold text-[#5c8a6f] mt-2 inline-block bg-[#dbe6df] px-2 py-1 rounded cursor-pointer hover:bg-[#c9dcd0] transition-all active:scale-95" title="点击复制">导航：龙池山自行车公园 <i class="fa-regular fa-copy ml-1"></i></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Item -->
+                <div class="relative timeline-item flex">
+                    <div class="timeline-line absolute inset-0"></div>
+                    <div class="relative z-10 w-12 h-12 rounded-full bg-[#e8e4e1] border-4 border-[#fdfbf8] shadow-sm flex items-center justify-center text-[#6e6660] flex-shrink-0">
+                        <i class="fa-solid fa-house-chimney"></i>
+                    </div>
+                    <div class="ml-4 pt-1 pb-2 w-full">
+                        <div class="text-sm font-bold text-[#6e6660] mb-1 font-sans">16:30 以后</div>
+                        <div class="paper-card p-4 rounded-xl shadow-sm border border-[#e8d5c8]">
+                            <h3 class="font-bold text-lg mb-1 text-[#5c3a21]">归途</h3>
+                            <p class="text-sm text-[#7a6f66] leading-relaxed">趁暮色未深、车流未拥，踏上归途。将两日的宜兴春光带回沪通。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tips 内容 -->
+            <div id="content-tips" class="space-y-4 hidden font-sans">
+                <!-- Weather -->
+                <div class="bg-[#f4ebe1] border-l-4 border-[#b58c6a] p-4 rounded-r-xl shadow-sm relative group transition-all">
+                    <button onclick="this.parentElement.remove()" class="absolute top-3 right-3 text-[#d6c3b6] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="删除此条目">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    <div class="flex items-center mb-2 pr-6">
+                        <i class="fa-solid fa-cloud-sun text-[#b58c6a] text-xl mr-2"></i>
+                        <h3 class="font-bold text-lg text-[#5c4736] font-serif">天时与衣着</h3>
+                    </div>
+                    <p class="text-sm text-[#7a6452] leading-relaxed">立夏前后，气温约 <b>15℃-25℃</b>。请用<b>洋葱穿衣法</b>：内穿长袖单衣，外携一件挡风薄衫（夜游小镇、晨入竹海时尤为必要）。切记着舒适软底鞋。</p>
+                </div>
+
+                <!-- Items -->
+                <div class="bg-[#f7ecec] border-l-4 border-[#b56a6a] p-4 rounded-r-xl shadow-sm relative group transition-all">
+                    <button onclick="this.parentElement.remove()" class="absolute top-3 right-3 text-[#d6c3b6] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="删除此条目">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    <div class="flex items-center mb-2 pr-6">
+                        <i class="fa-solid fa-suitcase text-[#b56a6a] text-xl mr-2"></i>
+                        <h3 class="font-bold text-lg text-[#5c3636] font-serif">物品必具</h3>
+                    </div>
+                    <ul class="text-sm text-[#7a4c4c] space-y-2">
+                        <li><i class="fa-solid fa-circle text-[8px] mr-2 opacity-50"></i> <b>泳衣泳具</b>（请置于行囊易取处）</li>
+                        <li><i class="fa-solid fa-circle text-[8px] mr-2 opacity-50"></i> 防晒膏、驱蚊香液（山间多蚊虫）</li>
+                        <li><i class="fa-solid fa-circle text-[8px] mr-2 opacity-50"></i> 大容量移动电源两方</li>
+                    </ul>
+                </div>
+
+                <!-- Tickets -->
+                <div class="bg-[#f4efe1] border-l-4 border-[#b5a26a] p-4 rounded-r-xl shadow-sm relative group transition-all">
+                    <button onclick="this.parentElement.remove()" class="absolute top-3 right-3 text-[#d6c3b6] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="删除此条目">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    <div class="flex items-center mb-2 pr-6">
+                        <i class="fa-solid fa-ticket text-[#b5a26a] text-xl mr-2"></i>
+                        <h3 class="font-bold text-lg text-[#5c5136] font-serif">通关文牒</h3>
+                    </div>
+                    <p class="text-sm text-[#7a6f4e] leading-relaxed"><b>竹海</b>与<b>陶瓷博物馆</b>入园凭证，务必提前两日于线上预购。佳节期间车马稠密，泊车请遵从执勤者调度，多备耐心。</p>
+                </div>
+                
+                <!-- 动态添加的行囊容器 -->
+                <div id="dynamic-tips-container" class="space-y-4 pt-2"></div>
+                
+                <!-- 新增按钮 -->
+                <button onclick="openTipModal()" class="w-full py-4 mt-4 border-2 border-dashed border-[#8c4a32]/30 rounded-xl text-[#8c4a32] font-bold hover:bg-[#8c4a32]/5 transition-colors flex items-center justify-center font-serif">
+                    <i class="fa-solid fa-plus mr-2"></i> 新增备忘事项
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 新增行囊 Modal (遮罩层) -->
+    <div id="add-tip-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-[#fdfbf8] rounded-2xl w-full max-w-md p-6 shadow-2xl border border-[#e8d5c8] transform transition-transform">
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-xl font-bold text-[#5c3a21] font-serif"><i class="fa-solid fa-pen-nib mr-2 text-[#8c4a32]"></i>新增备忘事项</h2>
+                <button onclick="closeTipModal()" class="text-[#a89f91] hover:text-[#8c4a32] text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <!-- 表单输入区 -->
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-[#7a6f66] mb-1 font-serif">标题</label>
+                    <input type="text" id="new-tip-title" placeholder="例如：常备药品、零食清单..." class="w-full p-3 border border-[#e2d5c8] rounded-xl bg-[#f5f0ea]/50 text-[#4a3f35] focus:outline-none focus:border-[#8c4a32] focus:ring-1 focus:ring-[#8c4a32] transition-shadow">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-bold text-[#7a6f66] mb-1 font-serif">具体内容</label>
+                    <textarea id="new-tip-content" rows="3" placeholder="在此输入需要详细备忘的内容..." class="w-full p-3 border border-[#e2d5c8] rounded-xl bg-[#f5f0ea]/50 text-[#4a3f35] focus:outline-none focus:border-[#8c4a32] focus:ring-1 focus:ring-[#8c4a32] transition-shadow resize-none"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-bold text-[#7a6f66] mb-1 font-serif flex justify-between">
+                        <span>附加截图 <span class="font-normal text-xs text-[#a89f91]">(如预订凭证、商品图等)</span></span>
+                        <span id="image-count-indicator" class="font-normal text-xs text-[#8c4a32]">0 / 5</span>
+                    </label>
+                    <div class="flex items-center space-x-3 mb-2">
+                        <label for="new-tip-images" class="cursor-pointer px-4 py-2 bg-[#ebd5c8]/50 text-[#8c4a32] rounded-lg text-sm font-bold hover:bg-[#ebd5c8] transition-colors border border-[#e2d5c8] flex items-center">
+                            <i class="fa-solid fa-image mr-2"></i> 选择图片
+                        </label>
+                        <input type="file" id="new-tip-images" accept="image/*" multiple class="hidden">
+                    </div>
+                    <!-- 图片预览容器 -->
+                    <div id="image-preview-container" class="flex flex-wrap gap-3 mt-3 empty:hidden"></div>
+                </div>
+            </div>
+
+            <!-- 按钮区 -->
+            <div class="flex justify-end space-x-3 mt-8">
+                <button onclick="closeTipModal()" class="px-5 py-2.5 rounded-xl font-bold text-[#7a6f66] bg-[#e7e5e4] hover:bg-[#d6d3d1] transition-colors">取消</button>
+                <button onclick="saveNewTip()" class="px-5 py-2.5 rounded-xl font-bold text-white bg-[#8c4a32] hover:bg-[#7a402a] shadow-md shadow-[#8c4a32]/20 transition-all active:scale-95">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Tab 切换逻辑 ---
+        function switchTab(tabId) {
+            ['day1', 'day2', 'tips'].forEach(id => {
+                document.getElementById('content-' + id).classList.add('hidden');
+                const btn = document.getElementById('tab-' + id);
+                btn.className = "flex-1 py-2 text-xs sm:text-sm text-center rounded-full font-bold transition-all bg-[#e7e5e4] text-[#78716c] hover:bg-[#d6d3d1] tracking-wider";
+                if (id === 'tips') {
+                    btn.classList.replace('flex-1', 'flex-none');
+                    btn.classList.add('px-4');
+                }
+            });
+
+            document.getElementById('content-' + tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById('tab-' + tabId);
+            activeBtn.className = "flex-1 py-2 text-xs sm:text-sm text-center rounded-full font-bold transition-all bg-[#8c4a32] text-white shadow-md tracking-wider";
+            if (tabId === 'tips') {
+                activeBtn.classList.replace('flex-1', 'flex-none');
+                activeBtn.classList.add('px-4');
+            }
+        }
+
+        // --- 新增行囊逻辑 ---
+        let uploadedImages = []; // 暂存图片Base64数据
+
+        function openTipModal() {
+            document.getElementById('add-tip-modal').classList.remove('hidden');
+        }
+
+        function closeTipModal() {
+            document.getElementById('add-tip-modal').classList.add('hidden');
+            // 清空表单
+            document.getElementById('new-tip-title').value = '';
+            document.getElementById('new-tip-content').value = '';
+            document.getElementById('new-tip-images').value = '';
+            uploadedImages = [];
+            updateImagePreviews();
+        }
+
+        // 处理图片上传与预览
+        document.getElementById('new-tip-images').addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            const remainingSlots = 5 - uploadedImages.length;
+            
+            if (remainingSlots <= 0) {
+                alert("最多只能上传5张图片凭证。");
+                return;
+            }
+
+            const filesToProcess = files.slice(0, remainingSlots);
+            
+            filesToProcess.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    uploadedImages.push(event.target.result);
+                    updateImagePreviews();
+                }
+                // 将图片转为 Base64 编码，方便纯前端无服务器展示
+                reader.readAsDataURL(file);
+            });
+            
+            // 重置input，允许重复选择相同的文件
+            e.target.value = ''; 
+        });
+
+        function updateImagePreviews() {
+            const container = document.getElementById('image-preview-container');
+            const indicator = document.getElementById('image-count-indicator');
+            container.innerHTML = '';
+            indicator.textContent = `${uploadedImages.length} / 5`;
+
+            uploadedImages.forEach((src, index) => {
+                const imgWrap = document.createElement('div');
+                imgWrap.className = 'relative w-16 h-16 rounded-lg overflow-hidden border-2 border-[#e2d5c8] group shadow-sm';
+                imgWrap.innerHTML = `
+                    <img src="${src}" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <button onclick="removeImage(${index})" class="text-white hover:text-red-400 bg-black/50 rounded-full w-8 h-8 flex items-center justify-center"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                `;
+                container.appendChild(imgWrap);
+            });
+        }
+
+        function removeImage(index) {
+            uploadedImages.splice(index, 1);
+            updateImagePreviews();
+        }
+
+        function saveNewTip() {
+            const title = document.getElementById('new-tip-title').value.trim();
+            const content = document.getElementById('new-tip-content').value.trim();
+            
+            if (!title) {
+                alert("请至少填写一个备忘标题！");
+                document.getElementById('new-tip-title').focus();
+                return;
+            }
+
+            const container = document.getElementById('dynamic-tips-container');
+            
+            // 构建图片展示区HTML
+            let imagesHtml = '';
+            if (uploadedImages.length > 0) {
+                imagesHtml = '<div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-[#e2d5c8]/50">';
+                uploadedImages.forEach(src => {
+                    imagesHtml += `<div class="w-[72px] h-[72px] rounded-lg border border-[#e2d5c8] overflow-hidden shadow-sm cursor-pointer hover:opacity-80 transition-opacity" onclick="window.open('${src}', '_blank')">
+                                    <img src="${src}" class="w-full h-full object-cover">
+                                   </div>`;
+                });
+                imagesHtml += '</div>';
+            }
+
+            // 创建新的行囊DOM节点
+            const tipEl = document.createElement('div');
+            tipEl.className = 'bg-[#fbf9f6] border-l-4 border-[#8c4a32] p-4 rounded-r-xl shadow-sm relative group transition-all';
+            tipEl.innerHTML = `
+                <button onclick="this.parentElement.remove()" class="absolute top-3 right-3 text-[#d6c3b6] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="删除此条目">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+                <div class="flex items-center mb-2 pr-6">
+                    <i class="fa-solid fa-bookmark text-[#8c4a32] text-xl mr-2"></i>
+                    <h3 class="font-bold text-lg text-[#5c3a21] font-serif">${title}</h3>
+                </div>
+                ${content ? `<p class="text-sm text-[#7a6f66] leading-relaxed whitespace-pre-wrap">${content}</p>` : ''}
+                ${imagesHtml}
+            `;
+            
+            // 添加到页面
+            container.appendChild(tipEl);
+            
+            // 关闭并清空模态框
+            closeTipModal();
+        }
+
+        // --- 复制到剪贴板逻辑 ---
+        function copyToClipboard(text, el) {
+            // 创建一个隐藏的文本域来进行复制操作（确保在各类移动端浏览器兼容）
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+            textArea.style.opacity = "0";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    // 保存原有的HTML和样式类
+                    const originalHTML = el.innerHTML;
+                    
+                    // 更改状态为已复制
+                    el.innerHTML = `已复制：${text} <i class="fa-solid fa-check ml-1"></i>`;
+                    el.style.backgroundColor = '#dcfce7'; // Tailwind green-100
+                    el.style.color = '#15803d'; // Tailwind green-700
+                    
+                    // 2秒后恢复原状
+                    setTimeout(() => {
+                        el.innerHTML = originalHTML;
+                        el.style.backgroundColor = '';
+                        el.style.color = '';
+                    }, 2000);
+                }
+            } catch (err) {
+                console.error('复制失败', err);
+                alert('复制失败，请手动长按复制。');
+            }
+
+            document.body.removeChild(textArea);
+        }
+    </script>
+</body>
+</html>
