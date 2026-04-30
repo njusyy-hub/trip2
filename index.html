@@ -235,6 +235,15 @@
 
             <!-- Tips 内容 -->
             <div id="content-tips" class="space-y-4 hidden font-sans">
+                
+                <!-- 新增：同步状态指示器 -->
+                <div id="sync-status-indicator" class="bg-[#f4efe1] border border-[#d6c3b6] text-[#7a6f66] text-xs px-3 py-2 rounded-xl mb-4 flex items-center justify-between font-sans transition-all">
+                    <div class="flex items-center">
+                        <i class="fa-solid fa-circle-notch fa-spin mr-2 text-[#8c4a32]"></i>
+                        <span>正在检测数据库连接状态...</span>
+                    </div>
+                </div>
+
                 <!-- Weather -->
                 <div id="default-tip-weather" class="bg-[#f4ebe1] border-l-4 border-[#b58c6a] p-4 rounded-r-xl shadow-sm relative group transition-all">
                     <button onclick="deleteDefaultTip('weather', this)" class="absolute top-2 right-2 p-2 text-[#d6c3b6] hover:text-red-500 transition-colors z-10" title="删除此条目">
@@ -331,9 +340,19 @@
         </div>
     </div>
 
-    <script type="module">
+    <!-- 引入 Bmob SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/hydrogen-js-sdk/dist/Bmob-2.2.5.min.js"></script>
+    <script>
         // ==========================================
-        // 1. 优先绑定 UI 交互逻辑 (隔离风险，防止页面锁死)
+        // 0. 🔥 Bmob 云端数据库密钥配置区 🔥
+        // ==========================================
+        // 请在此处填入您在 Bmob 后台获取的 Secret Key 和 API 安全码
+        // 获取路径：Bmob 后台 -> 应用设置 -> 安全设置 -> API安全码
+        const BMOB_SECRET_KEY = "e9008b6213f40925"; 
+        const BMOB_API_SAFE_CODE = "dhjHjiyhfdui1184"; 
+
+        // ==========================================
+        // 1. 优先绑定 UI 交互逻辑 (隔离风险)
         // ==========================================
         window.switchTab = function(tabId) {
             ['day1', 'day2', 'tips'].forEach(id => {
@@ -368,7 +387,31 @@
             window.updateImagePreviews();
         };
 
-        // 图片预览逻辑
+        window.updateSyncStatusUI = function(isCloud) {
+            const statusEl = document.getElementById('sync-status-indicator');
+            if (!statusEl) return;
+            if (isCloud) {
+                statusEl.innerHTML = `
+                    <div class="flex items-center text-[#15803d]">
+                        <i class="fa-solid fa-cloud-arrow-up mr-2"></i>
+                        <span class="font-bold">已连接 Bmob 云端</span>
+                    </div>
+                    <span class="text-[10px] bg-[#dcfce7] px-2 py-0.5 rounded text-[#15803d] border border-[#bbf7d0]">多人共享可见</span>
+                `;
+                statusEl.className = "bg-[#f0fdf4] border border-[#bbf7d0] px-3 py-2 rounded-xl mb-4 flex items-center justify-between font-sans transition-all";
+            } else {
+                statusEl.innerHTML = `
+                    <div class="flex items-center text-[#9a3412]">
+                        <i class="fa-solid fa-mobile-screen mr-2"></i>
+                        <span class="font-bold">单机模式 (未配置密钥)</span>
+                    </div>
+                    <span class="text-[10px] bg-[#ffedd5] px-2 py-0.5 rounded text-[#9a3412] border border-[#fed7aa]">仅本机可见</span>
+                `;
+                statusEl.className = "bg-[#fff7ed] border border-[#fed7aa] px-3 py-2 rounded-xl mb-4 flex items-center justify-between font-sans transition-all";
+            }
+        };
+
+        // 图片预览与前端深度压缩逻辑 (适应 Bmob 列存储限制)
         window.uploadedImages = [];
         window.updateImagePreviews = function() {
             const container = document.getElementById('image-preview-container');
@@ -410,7 +453,7 @@
                     img.onload = function() {
                         const canvas = document.createElement('canvas');
                         const ctx = canvas.getContext('2d');
-                        const MAX_WIDTH = 800;
+                        const MAX_WIDTH = 500; // 调大压缩率，防止撑爆 Bmob 文本列
                         let width = img.width;
                         let height = img.height;
                         if (width > MAX_WIDTH) {
@@ -420,7 +463,7 @@
                         canvas.width = width;
                         canvas.height = height;
                         ctx.drawImage(img, 0, 0, width, height);
-                        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
+                        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.5);
                         window.uploadedImages.push(compressedBase64);
                         window.updateImagePreviews();
                     };
@@ -434,7 +477,7 @@
         // 渲染单条备忘 UI
         window.renderCustomTip = function(tip) {
             const container = document.getElementById('dynamic-tips-container');
-            // 如果已存在则不要重复渲染
+            // 如果已存在则不要重复渲染，除非强制清空
             if (document.getElementById(tip.id)) return;
 
             let imagesHtml = '';
@@ -465,7 +508,7 @@
             container.appendChild(tipEl);
         };
 
-        // 复制逻辑
+        // 复制导航逻辑
         window.copyToClipboard = function(text, el) {
             const originalHTML = el.innerHTML;
             const showSuccess = () => {
@@ -519,99 +562,80 @@
         };
 
         // ==========================================
-        // 2. 初始化云端数据库 (加固防崩溃机制)
+        // 2. 初始化 Bmob 云端引擎
         // ==========================================
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        let db = null;
-        let currentUser = null;
         let isCloudMode = false;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
-        try {
-            // 检查外部署时是否有云配置
-            const configStr = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
-            if (configStr) {
-                const firebaseConfig = JSON.parse(configStr);
-                // 确保配置不是空对象 {}
-                if (firebaseConfig && Object.keys(firebaseConfig).length > 0) {
-                    const app = initializeApp(firebaseConfig);
-                    const auth = getAuth(app);
-                    db = getFirestore(app);
-                    isCloudMode = true;
+        if (BMOB_SECRET_KEY && BMOB_API_SAFE_CODE) {
+            try {
+                Bmob.initialize(BMOB_SECRET_KEY, BMOB_API_SAFE_CODE);
+                isCloudMode = true;
+                window.updateSyncStatusUI(true);
+                loadBmobData(); // 初始拉取数据
 
-                    // 登录逻辑
-                    const initAuth = async () => {
-                        try {
-                            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                                await signInWithCustomToken(auth, __initial_auth_token);
-                            } else {
-                                await signInAnonymously(auth);
-                            }
-                        } catch(e) { console.warn('Auth Error'); }
-                    };
-                    initAuth();
-
-                    onAuthStateChanged(auth, (user) => {
-                        currentUser = user;
-                        if (user) setupFirestoreListeners();
-                    });
-                }
+                // 当用户切回微信/浏览器网页时，自动拉取最新数据（伪实时同步，极省API额度）
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') {
+                        loadBmobData();
+                    }
+                });
+            } catch (e) {
+                console.error("Bmob 初始化失败，转入单机模式:", e);
+                isCloudMode = false;
             }
-        } catch(e) {
-            console.warn("未检测到云端配置，自动降级为本地模式");
         }
 
         if (!isCloudMode) {
-            // 如果捕获到配置为空（用户自行部署），自动走本地 Storage
-            loadLocalData();
+            setTimeout(() => {
+                window.updateSyncStatusUI(false);
+                loadLocalData();
+            }, 500);
         }
 
         // ==========================================
         // 3. 数据监听与拉取
         // ==========================================
-        function setupFirestoreListeners() {
-            if (!currentUser || !db) return;
+        function loadBmobData() {
+            // 拉取被删除的默认备忘
+            const queryDefaults = Bmob.Query("DeletedDefaults");
+            queryDefaults.find().then(res => {
+                const deletedKeys = res.map(item => item.tipKey);
+                ['weather', 'items', 'tickets'].forEach(key => {
+                    const el = document.getElementById('default-tip-' + key);
+                    if (el) el.style.display = deletedKeys.includes(key) ? 'none' : 'block';
+                });
+            }).catch(err => console.log("无删除记录或表不存在"));
 
-            const tipsRef = collection(db, 'artifacts', appId, 'public', 'data', 'customTips');
-            onSnapshot(tipsRef, (snapshot) => {
-                document.getElementById('dynamic-tips-container').innerHTML = '';
-                const tips = [];
-                snapshot.forEach(doc => tips.push({ id: doc.id, ...doc.data() }));
-                tips.sort((a, b) => a.timestamp - b.timestamp);
-                tips.forEach(tip => window.renderCustomTip(tip));
-            });
-
-            const deletedDefaultsRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'deletedDefaults');
-            onSnapshot(deletedDefaultsRef, (docSnap) => {
-                if (docSnap.exists()) {
-                    const deletedKeys = docSnap.data().keys || [];
-                    ['weather', 'items', 'tickets'].forEach(key => {
-                        const el = document.getElementById('default-tip-' + key);
-                        if (el) el.style.display = deletedKeys.includes(key) ? 'none' : 'block';
+            // 拉取自定义备忘
+            const queryTips = Bmob.Query("CustomTips");
+            queryTips.order("createdAt"); // 按时间正序
+            queryTips.find().then(res => {
+                document.getElementById('dynamic-tips-container').innerHTML = ''; // 清空容器
+                res.forEach(item => {
+                    window.renderCustomTip({
+                        id: item.objectId, // 绑定 Bmob 分配的唯一 ID
+                        title: item.title,
+                        content: item.content,
+                        images: item.images ? JSON.parse(item.images) : []
                     });
-                }
-            });
+                });
+            }).catch(err => console.log("拉取自定义备忘异常或表不存在", err));
         }
 
         function loadLocalData() {
-            // 读取本地被删的默认条目
             ['weather', 'items', 'tickets'].forEach(key => {
                 if (localStorage.getItem('deleted_default_tip_' + key) === 'true') {
                     const el = document.getElementById('default-tip-' + key);
                     if (el) el.style.display = 'none';
                 }
             });
-            // 读取本地自定义条目
             const savedTips = JSON.parse(localStorage.getItem('yixing_custom_tips') || '[]');
             savedTips.sort((a, b) => a.timestamp - b.timestamp);
             savedTips.forEach(tip => window.renderCustomTip(tip));
         }
 
         // ==========================================
-        // 4. 数据增删 (适配云端/本地双轨制)
+        // 4. 数据增删 (适配 Bmob云端 / 本地双轨制)
         // ==========================================
         window.saveNewTip = async function() {
             const title = document.getElementById('new-tip-title').value.trim();
@@ -623,30 +647,37 @@
                 return;
             }
 
-            const tipId = 'tip_' + Date.now().toString();
-            const tipData = {
-                id: tipId,
-                title: title,
-                content: content,
-                images: window.uploadedImages,
-                timestamp: Date.now()
-            };
-
             const btn = document.querySelector('#add-tip-modal button:last-child');
             const originalText = btn.innerText;
-            btn.innerText = '正在保存...';
+            btn.innerText = '正在上传...';
             btn.disabled = true;
 
-            if (isCloudMode && currentUser && db) {
-                try {
-                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'customTips', tipId);
-                    await setDoc(docRef, tipData);
+            if (isCloudMode) {
+                const query = Bmob.Query('CustomTips');
+                query.set("title", title);
+                query.set("content", content);
+                // Bmob 存大体积数组有时会报错，转为 JSON 字符串存储在 String 列中最稳定
+                query.set("images", JSON.stringify(window.uploadedImages)); 
+                
+                query.save().then(res => {
+                    loadBmobData(); // 保存成功后刷新全量列表
                     window.closeTipModal();
-                } catch (e) {
-                    alert("云端上传失败，请尝试减少图片。");
-                }
+                }).catch(err => {
+                    alert("云端上传失败，可能是附带的图片提及过大，请尝试减少图片。");
+                }).finally(() => {
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                });
             } else {
                 // 本地存储模式
+                const tipId = 'tip_' + Date.now().toString();
+                const tipData = {
+                    id: tipId,
+                    title: title,
+                    content: content,
+                    images: window.uploadedImages,
+                    timestamp: Date.now()
+                };
                 let savedTips = JSON.parse(localStorage.getItem('yixing_custom_tips') || '[]');
                 savedTips.push(tipData);
                 try {
@@ -656,19 +687,25 @@
                 } catch(e) {
                     alert("手机存储空间不足（可能是图片过多/过大），保存失败。");
                 }
+                btn.innerText = originalText;
+                btn.disabled = false;
             }
-            btn.innerText = originalText;
-            btn.disabled = false;
         };
 
         window.deleteCustomTip = async function(tipId) {
-            if (isCloudMode && currentUser && db) {
-                try {
-                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'customTips', tipId);
-                    await deleteDoc(docRef);
-                } catch (e) {}
+            if (isCloudMode) {
+                // 乐观 UI 提前移除
+                const el = document.getElementById(tipId);
+                if (el) el.style.display = 'none';
+
+                const query = Bmob.Query('CustomTips');
+                query.destroy(tipId).then(res => {
+                    if (el) el.remove();
+                }).catch(err => {
+                    console.error("删除失败", err);
+                    if (el) el.style.display = 'block'; // 失败恢复
+                });
             } else {
-                // 本地模式
                 const el = document.getElementById(tipId);
                 if (el) el.remove();
                 let savedTips = JSON.parse(localStorage.getItem('yixing_custom_tips') || '[]');
@@ -680,20 +717,13 @@
         window.deleteDefaultTip = async function(tipKey, btnEl) {
             btnEl.parentElement.style.display = 'none';
 
-            if (isCloudMode && currentUser && db) {
-                try {
-                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'deletedDefaults');
-                    const docSnap = await getDoc(ref);
-                    let keys = docSnap.exists() ? (docSnap.data().keys || []) : [];
-                    if (!keys.includes(tipKey)) {
-                        keys.push(tipKey);
-                        await setDoc(ref, { keys: keys });
-                    }
-                } catch (e) {
+            if (isCloudMode) {
+                const query = Bmob.Query('DeletedDefaults');
+                query.set("tipKey", tipKey);
+                query.save().catch(err => {
                     btnEl.parentElement.style.display = 'block'; 
-                }
+                });
             } else {
-                // 本地模式
                 localStorage.setItem('deleted_default_tip_' + tipKey, 'true');
             }
         };
